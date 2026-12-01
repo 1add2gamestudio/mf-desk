@@ -1317,7 +1317,8 @@ fn get_api_server_(api: String, custom: String) -> String {
             return format!("http://{}", s);
         }
     }
-    "https://admin.rustdesk.com".to_owned()
+    // MFDesk: placeholder until our own API server exists.
+    "https://api.mfdesk.1add2.com".to_owned()
 }
 
 #[inline]

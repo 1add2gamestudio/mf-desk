@@ -1,7 +1,9 @@
 # MFDesk build workflow (trimmed from upstream rustdesk flutter-build.yml; upstream is AGPL-3.0,
 # see the LICENCE file at the repository root).
 #
-# Builds: Windows x64, macOS arm64, Ubuntu 24.04 deb (x86_64), Android (arm64-v8a + armeabi-v7a),
+# Phase 1 (always run): Windows x64, macOS arm64, Android (arm64-v8a + armeabi-v7a).
+# Phase 2 (kept, off by default; only on manual dispatch with the build-linux / build-ios input ticked,
+# never on tags, and nothing depends on them so they cannot block phase 1): Ubuntu 24.04 deb (x86_64),
 # and iOS (Rust static library + unsigned Flutter build; no IPA until Apple certificates exist).
 #
 # Triggers: manual (workflow_dispatch) and tags matching v*. Tag builds also publish the artifacts
@@ -24,6 +26,15 @@ name: Build MFDesk (Flutter)
 
 on:
   workflow_dispatch:
+    inputs:
+      build-linux:
+        description: "Phase 2: also build the Linux deb"
+        type: boolean
+        default: false
+      build-ios:
+        description: "Phase 2: also build iOS (unsigned, no IPA)"
+        type: boolean
+        default: false
   push:
     tags:
       - "v*"
@@ -357,6 +368,8 @@ jobs:
             ./SignOutput/rustdesk-*.exe
 
   build-rustdesk-ios:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.build-ios }} # phase 2
+    continue-on-error: true
     name: build mfdesk ios (no codesign)
     runs-on: ${{ matrix.job.os }}
     needs: [generate-bridge]
@@ -1068,6 +1081,8 @@ jobs:
 
 
   build-rustdesk-linux:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.build-linux }} # phase 2
+    continue-on-error: true
     needs: [generate-bridge]
     permissions:
       contents: write

@@ -55,6 +55,8 @@ typedef ReconnectHandle = Function(OverlayDialogManager, SessionID, bool);
 final _constSessionId = Uuid().v4obj();
 // Empirical restart reconnect cadence: keep the last frame briefly and retry quickly.
 const _restartReconnectSilentDelaySecs = 5;
+// MFDesk: upper bound for the exponential reconnect backoff, in seconds.
+const _maxReconnectDelaySecs = 8;
 
 class CachedPeerData {
   Map<String, dynamic> updatePrivacyMode = {};
@@ -1096,7 +1098,11 @@ class FfiModel with ChangeNotifier {
       _timer = Timer(Duration(seconds: _reconnects), () {
         reconnect(dialogManager, sessionId, false);
       });
-      _reconnects *= 2;
+      // MFDesk: capped backoff (1, 2, 4, 8, 8, ...). The original doubled without a limit,
+      // so after a few drops the wait grew to minutes. See docs/M0-技术调研报告.md §3.
+      _reconnects = _reconnects >= _maxReconnectDelaySecs
+          ? _maxReconnectDelaySecs
+          : _reconnects * 2;
     } else {
       _reconnects = 1;
       _offlineReconnectStartTime = null;
@@ -1403,9 +1409,10 @@ class FfiModel with ChangeNotifier {
       if (optLocal != '') {
         _touchMode = optLocal == 'Y';
       } else {
-        final optSession = await bind.sessionGetOption(
-            sessionId: sessionId, arg: kOptionTouchMode);
-        _touchMode = optSession != '';
+        // MFDesk (V1, W4): on mobile, touch mode is the default until the user picks a mode.
+        // Switching writes the local option ('N' = mouse mode), so this fallback is only used
+        // before any choice. Desktop keeps its previous default (false).
+        _touchMode = isMobile;
       }
     }
     if (isMobile) {

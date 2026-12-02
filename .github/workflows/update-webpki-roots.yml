@@ -11,8 +11,7 @@ name: Update webpki-roots
 # branch, to run CI on it.
 
 on:
-  schedule:
-    - cron: "0 3 * * 1"
+  # MFDesk: the weekly schedule is disabled; run manually when needed.
   workflow_dispatch:
 
 # A manual dispatch overlapping the weekly run would race it force-pushing

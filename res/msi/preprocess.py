@@ -279,6 +279,9 @@ def replace_app_name_in_langs(app_name):
         with open(file_path, "r", encoding="utf-8") as f:
             lines = f.readlines()
         for i, line in enumerate(lines):
+            # Keep upstream attribution lines verbatim (e.g. "Adapted by RustDesk ...").
+            if "Adapted by RustDesk" in line:
+                continue
             lines[i] = line.replace("RustDesk", app_name)
         with open(file_path, "w", encoding="utf-8") as f:
             f.writelines(lines)

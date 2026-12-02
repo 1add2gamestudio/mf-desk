@@ -54,7 +54,7 @@ const CONFIG_STORE_LOG_INTERVAL: Duration = Duration::from_secs(30);
 
 #[cfg(target_os = "macos")]
 lazy_static::lazy_static! {
-    pub static ref ORG: RwLock<String> = RwLock::new("com.carriez".to_owned());
+    pub static ref ORG: RwLock<String> = RwLock::new("com.oneaddtwo".to_owned());
 }
 
 type Size = (i32, i32, i32, i32);
@@ -68,7 +68,7 @@ lazy_static::lazy_static! {
     static ref ONLINE: Mutex<HashMap<String, i64>> = Default::default();
     pub static ref PROD_RENDEZVOUS_SERVER: RwLock<String> = RwLock::new("".to_owned());
     pub static ref EXE_RENDEZVOUS_SERVER: RwLock<String> = Default::default();
-    pub static ref APP_NAME: RwLock<String> = RwLock::new("MFDesk".to_owned());
+    pub static ref APP_NAME: RwLock<String> = RwLock::new("ManfenDesk".to_owned());
     static ref KEY_PAIR: Mutex<Option<KeyPair>> = Default::default();
     static ref USER_DEFAULT_CONFIG: RwLock<(UserDefaultConfig, Instant)> = RwLock::new((UserDefaultConfig::load(), Instant::now()));
     pub static ref NEW_STORED_PEER_CONFIG: Mutex<HashSet<String>> = Default::default();
@@ -96,8 +96,8 @@ lazy_static::lazy_static! {
     pub static ref APP_HOME_DIR: RwLock<String> = Default::default();
 }
 
-pub const LINK_DOCS_HOME: &str = "https://1add2.com";
-pub const LINK_DOCS_X11_REQUIRED: &str = "https://1add2.com";
+pub const LINK_DOCS_HOME: &str = "https://desk.1add2.com";
+pub const LINK_DOCS_X11_REQUIRED: &str = "https://desk.1add2.com";
 
 lazy_static::lazy_static! {
     pub static ref HELPER_URL: HashMap<&'static str, &'static str> = HashMap::from([
@@ -113,14 +113,15 @@ const CHARS: &[char] = &[
     'm', 'n', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z',
 ];
 
-// MFDesk: placeholder ID servers, one per region. The controlled side registers with
-// every entry and the controller picks the fastest (see docs/M0-技术调研报告.md §4).
-// Replace with the real hostnames and the hbbs public key once the nodes are deployed.
+// MFDesk: default ID servers, one per region. The controlled side registers with every entry
+// in parallel and the controller uses the one with the lowest measured RTT (see
+// docs/多ID服务器并行结论.md). id-sg is intentionally absent until its IP is decided.
+// All nodes must share the same hbbs key pair, because RS_PUB_KEY is a single key.
 pub const RENDEZVOUS_SERVERS: &[&str] = &[
-    "id-cn.mfdesk.1add2.com",
-    "id-hk.mfdesk.1add2.com",
-    "id-jp.mfdesk.1add2.com",
-    "id-us.mfdesk.1add2.com",
+    "id-hk.desk.1add2.com",
+    "id-us.desk.1add2.com",
+    "id-uk.desk.1add2.com",
+    "id-kr.desk.1add2.com",
 ];
 pub const RS_PUB_KEY: &str = "";
 

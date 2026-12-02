@@ -1067,9 +1067,8 @@ pub fn is_modifier(evt: &KeyEvent) -> bool {
 }
 
 pub fn check_software_update() {
-    if is_custom_client() {
-        return;
-    }
+    // MFDesk: no `is_custom_client()` gate here. That helper is `APP_NAME != "RustDesk"`, so it
+    // is true for every ManfenDesk build and would disable our own check (see docs/更新检查说明.md).
     let opt = LocalConfig::get_option(keys::OPTION_ENABLE_CHECK_UPDATE);
     if config::option2bool(keys::OPTION_ENABLE_CHECK_UPDATE, &opt) {
         std::thread::spawn(move || allow_err!(do_check_software_update()));
@@ -1160,48 +1159,49 @@ fn clear_software_update_url() {
 }
 
 fn process_software_update_check_response(bytes: Bytes) -> ResultType<()> {
-    let resp: hbb_common::VersionCheckResponse = serde_json::from_slice(&bytes)?;
-    let response_url = resp.url;
-    let release_id = release_id_from_update_url(&response_url)?;
-    let latest_release_version = display_version_from_release_id(&release_id)?;
-
-    if get_version_number(&latest_release_version) > get_version_number(crate::VERSION) {
-        #[cfg(feature = "flutter")]
-        {
-            let mut m = HashMap::new();
-            m.insert("name", "check_software_update_finish");
-            m.insert("url", &response_url);
-            if let Ok(data) = serde_json::to_string(&m) {
-                let _ = crate::flutter::push_global_event(crate::flutter::APP_TYPE_MAIN, data);
-            }
-        }
-        *SOFTWARE_UPDATE_URL.lock().unwrap() = response_url;
-    } else {
+    // MFDesk: own version JSON (docs/更新检查说明.md). Only a newer version with a link for this
+    // platform (or a fallback page) is offered; everything else clears the pending update.
+    let info = hbb_common::version_info::parse_version_info(&bytes)?;
+    let Some(response_url) = hbb_common::version_info::update_target(
+        &info,
+        crate::VERSION,
+        &hbb_common::version_info::platform_key(),
+    ) else {
         clear_software_update_url();
+        return Ok(());
+    };
+    #[cfg(feature = "flutter")]
+    {
+        let mut m = HashMap::new();
+        m.insert("name", "check_software_update_finish");
+        m.insert("url", &response_url);
+        if let Ok(data) = serde_json::to_string(&m) {
+            let _ = crate::flutter::push_global_event(crate::flutter::APP_TYPE_MAIN, data);
+        }
     }
+    *SOFTWARE_UPDATE_URL.lock().unwrap() = response_url;
     Ok(())
 }
 
-// No need to check `danger_accept_invalid_cert` for now.
-// Because the url is always `https://api.rustdesk.com/version/latest`.
+// Plain GET of the public version JSON. No request body, so no device fingerprint is sent.
 #[tokio::main(flavor = "current_thread")]
 pub async fn do_check_software_update() -> hbb_common::ResultType<()> {
-    let (request, url) =
-        hbb_common::version_check_request(hbb_common::VER_TYPE_RUSTDESK_CLIENT.to_string());
+    let url = hbb_common::version_info::VERSION_JSON_URL.to_string();
     let proxy_conf = Config::get_socks();
+
     let tls_url = get_url_for_tls(&url, &proxy_conf);
     let tls_type = get_cached_tls_type(tls_url);
     let is_tls_not_cached = tls_type.is_none();
     let tls_type = tls_type.unwrap_or(TlsType::Rustls);
     let client = create_http_client_async(tls_type, false);
-    let latest_release_response: ResultType<_> = match client.post(&url).json(&request).send().await
+    let latest_release_response: ResultType<_> = match client.get(&url).send().await
     {
         Ok(resp) => Ok((tls_type, resp)),
         Err(err) => {
             if is_tls_not_cached && err.is_request() {
                 let tls_type = TlsType::NativeTls;
                 let client = create_http_client_async(tls_type, false);
-                match client.post(&url).json(&request).send().await {
+                match client.get(&url).send().await {
                     Ok(resp) => Ok((tls_type, resp)),
                     Err(err) => Err(err.into()),
                 }
@@ -1317,8 +1317,8 @@ fn get_api_server_(api: String, custom: String) -> String {
             return format!("http://{}", s);
         }
     }
-    // MFDesk: placeholder until our own API server exists.
-    "https://api.mfdesk.1add2.com".to_owned()
+    // MFDesk: API fallback. Heartbeat and device info go here; there are no rustdesk.com calls.
+    "https://api.desk.1add2.com".to_owned()
 }
 
 #[inline]
@@ -2614,12 +2614,20 @@ pub fn get_dst_align_rgba() -> usize {
     1
 }
 
+/// MFDesk: base64 ed25519 public key that signs custom.txt. PLACEHOLDER, empty on purpose.
+/// Generate the key pair as described in docs/custom-txt-签名密钥.md and paste only the public
+/// key here. Never commit the private key.
+const CUSTOM_CLIENT_SIGN_PK: &str = "";
+
 pub fn read_custom_client(config: &str) {
     let Ok(data) = decode64(config) else {
         log::error!("Failed to decode custom client config");
         return;
     };
-    const KEY: &str = "5Qbwsde3unUcJBtrx9ZkvUmwFNoExHzpryHuPUdqlWM=";
+    // MFDesk: PLACEHOLDER. This is NOT a real key. Until a key is generated and this constant is
+    // filled (see docs/custom-txt-签名密钥.md), an empty value makes get_rs_pk return None, so
+    // custom.txt is rejected. RustDesk's official signing key is intentionally not used here.
+    const KEY: &str = CUSTOM_CLIENT_SIGN_PK;
     let Some(pk) = get_rs_pk(KEY) else {
         log::error!("Failed to parse public key of custom client");
         return;

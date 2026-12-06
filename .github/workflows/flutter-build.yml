@@ -1,5 +1,10 @@
-# MFDesk build workflow (trimmed from upstream rustdesk flutter-build.yml; upstream is AGPL-3.0,
+# ManfenDesk build workflow (trimmed from upstream rustdesk flutter-build.yml; upstream is AGPL-3.0,
 # see the LICENCE file at the repository root).
+#
+# Artifact names: every published artifact (and the file inside it) is `manfendesk-<platform>-<arch>[-<kind>]`.
+# The `rustdesk`/`librustdesk` names that remain below are internal: the Cargo package, library and
+# intermediate files (librustdesk.so.*, bridge-artifact*, topmostwindow-artifacts-x64), download URLs,
+# and the upstream attribution. Renaming those needs matching changes in other steps, so they stay.
 #
 # Phase 1 (always run): Windows x64, macOS arm64, Android (arm64-v8a + armeabi-v7a).
 # Phase 2 (kept, off by default; only on manual dispatch with the build-linux / build-ios input ticked,
@@ -22,7 +27,7 @@
 # The Flutter 3.44 source/pubspec patches (macOS arm64 and the 3.44 bridge) are applied on the fly
 # by .github/patches/apply_flutter_3.44_source_patches.sh; the committed sources stay on 3.24.5.
 
-name: Build MFDesk (Flutter)
+name: Build ManfenDesk (Flutter)
 
 on:
   workflow_dispatch:
@@ -291,9 +296,11 @@ jobs:
           path: "./rustdesk"
 
       - name: Upload unsigned
+        # ./rustdesk is the Flutter runner/Release directory (ManfenDesk.exe, its DLLs and data/):
+        # the unpacked, runnable program, before any packaging or signing.
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: rustdesk-unsigned-windows-${{ matrix.job.arch }}
+          name: manfendesk-windows-${{ matrix.job.arch }}-exe
           path: rustdesk
 
       - name: Sign rustdesk files
@@ -312,10 +319,14 @@ jobs:
           sed -i '/dpiAware/d' res/manifest.xml
           pushd ./libs/portable
           pip3 install -r requirements.txt
-          python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/rustdesk.exe
+          # The entry executable must be the name flutter/windows/CMakeLists.txt builds
+          # (BINARY_NAME "ManfenDesk", as build.py passes it): generate.py only records this path
+          # and the self-extracted exe launches it after unpacking, so a stale name there builds
+          # a package that unpacks and then starts nothing.
+          python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/ManfenDesk.exe
           popd
           mkdir -p ./SignOutput
-          mv ./target/release/rustdesk-portable-packer.exe ./SignOutput/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.exe
+          mv ./target/release/rustdesk-portable-packer.exe ./SignOutput/manfendesk-${{ env.VERSION }}-${{ matrix.job.arch }}.exe
 
       - name: Add MSBuild to PATH
         uses: microsoft/setup-msbuild@6fb02220983dee41ce7ae257b6f4d8f9bf5ed4ce # v2
@@ -337,8 +348,8 @@ jobs:
           $msiPlatform = if ('${{ matrix.job.arch }}' -eq 'aarch64') { 'ARM64' } else { 'x64' }
           msbuild msi.sln -p:Configuration=Release -p:Platform=$msiPlatform /p:TargetVersion=Windows10
           $msi = Get-ChildItem ./Package/bin/*/Release/en-us/Package.msi | Select-Object -First 1
-          mv $msi.FullName ../../SignOutput/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.msi
-          sha256sum ../../SignOutput/rustdesk-*.msi
+          mv $msi.FullName ../../SignOutput/manfendesk-${{ env.VERSION }}-${{ matrix.job.arch }}.msi
+          sha256sum ../../SignOutput/manfendesk-*.msi
 
       - name: Sign rustdesk self-extracted file
         if: env.SIGN_BASE_URL != ''
@@ -351,9 +362,10 @@ jobs:
 
 
       - name: Upload Windows packages
+        # ./SignOutput holds the two installers: the self-extracted portable exe and the MSI.
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: mfdesk-windows-${{ matrix.job.arch }}
+          name: manfendesk-windows-${{ matrix.job.arch }}-installer
           path: ./SignOutput
           if-no-files-found: error
 
@@ -364,13 +376,13 @@ jobs:
           prerelease: true
           tag_name: ${{ env.TAG_NAME }}
           files: |
-            ./SignOutput/rustdesk-*.msi
-            ./SignOutput/rustdesk-*.exe
+            ./SignOutput/manfendesk-*.msi
+            ./SignOutput/manfendesk-*.exe
 
   build-rustdesk-ios:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.build-ios }} # phase 2
     continue-on-error: true
-    name: build mfdesk ios (no codesign)
+    name: build manfendesk ios (no codesign)
     runs-on: ${{ matrix.job.os }}
     needs: [generate-bridge]
     permissions:
@@ -483,7 +495,7 @@ jobs:
       # - name: Upload IPA
       #   uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
       #   with:
-      #     name: mfdesk-${{ env.VERSION }}-ios.ipa
+      #     name: manfendesk-${{ env.VERSION }}-ios.ipa
       #     path: flutter/build/ios/ipa/*.ipa
 
       # - name: Publish ipa package (tags only)
@@ -695,10 +707,17 @@ jobs:
           CREATE_DMG="$(command -v create-dmg)"
           CREATE_DMG="$(readlink -f "$CREATE_DMG")"
           sed -i -e 's/MAXIMUM_UNMOUNTING_ATTEMPTS=3/MAXIMUM_UNMOUNTING_ATTEMPTS=7/' "$CREATE_DMG"
-          # The .app name comes from PRODUCT_NAME (flutter/macos/Runner/Configs/AppInfo.xcconfig).
+          # The .app name comes from PRODUCT_NAME (flutter/macos/Runner/Configs/AppInfo.xcconfig),
+          # currently ManfenDesk.app; build.py writes it to build/macos/Build/Products/Release and
+          # makes no dmg itself, so it is globbed rather than hardcoded.
           APP_PATH="$(ls -d ./flutter/build/macos/Build/Products/Release/*.app | head -n 1)"
+          # `ls` on an unmatched glob fails inside the pipeline, but the exit status is head's.
+          if [ -z "$APP_PATH" ] || [ ! -d "$APP_PATH" ]; then
+            echo "::error::no .app under ./flutter/build/macos/Build/Products/Release; build.py did not produce the app"
+            exit 1
+          fi
           APP_BASENAME="$(basename "$APP_PATH")"
-          create-dmg --icon "$APP_BASENAME" 200 190 --hide-extension "$APP_BASENAME" --window-size 800 400 --app-drop-link 600 185 rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.dmg "$APP_PATH"
+          create-dmg --icon "$APP_BASENAME" 200 190 --hide-extension "$APP_BASENAME" --window-size 800 400 --app-drop-link 600 185 manfendesk-${{ env.VERSION }}-${{ matrix.job.arch }}.dmg "$APP_PATH"
 
       - name: Codesign app and create signed dmg
         if: env.MACOS_P12_BASE64 != ''
@@ -707,6 +726,10 @@ jobs:
         run: |
           APP_PATH="$(ls -d ./flutter/build/macos/Build/Products/Release/*.app | head -n 1)"
           APP_BASENAME="$(basename "$APP_PATH")"
+          if [ -z "$APP_PATH" ] || [ ! -d "$APP_PATH" ]; then
+            echo "::error::no .app under ./flutter/build/macos/Build/Products/Release"
+            exit 1
+          fi
           # Patch create-dmg to give more attempts to unmount image
           CREATE_DMG="$(command -v create-dmg)"
           CREATE_DMG="$(readlink -f "$CREATE_DMG")"
@@ -714,17 +737,17 @@ jobs:
           # Unlock keychain
           security default-keychain -s rustdesk.keychain
           security unlock-keychain -p "$MACOS_P12_PASSWORD" rustdesk.keychain
-          # start sign the rustdesk.app and dmg
+          # start sign the app and dmg
           rm -rf *.dmg || true
           # the identity secret carries its own shell quoting, so expand it inline like the dmg codesign below
           bash ./.github/scripts/sign-macos-app.sh \
             "$APP_PATH" \
             ${{ secrets.MACOS_CODESIGN_IDENTITY }} \
             ./flutter/macos/Runner/Release.entitlements
-          create-dmg --icon "$APP_BASENAME" 200 190 --hide-extension "$APP_BASENAME" --window-size 800 400 --app-drop-link 600 185 rustdesk-${{ env.VERSION }}.dmg "$APP_PATH"
-          codesign --force --options runtime -s ${{ secrets.MACOS_CODESIGN_IDENTITY }} --deep --strict rustdesk-${{ env.VERSION }}.dmg -vvv
-          # notarize the rustdesk-${{ env.VERSION }}.dmg
-          rcodesign notary-submit --api-key-path ${{ github.workspace }}/rustdesk.json  --staple rustdesk-${{ env.VERSION }}.dmg
+          create-dmg --icon "$APP_BASENAME" 200 190 --hide-extension "$APP_BASENAME" --window-size 800 400 --app-drop-link 600 185 manfendesk-${{ env.VERSION }}.dmg "$APP_PATH"
+          codesign --force --options runtime -s ${{ secrets.MACOS_CODESIGN_IDENTITY }} --deep --strict manfendesk-${{ env.VERSION }}.dmg -vvv
+          # notarize the manfendesk-${{ env.VERSION }}.dmg
+          rcodesign notary-submit --api-key-path ${{ github.workspace }}/rustdesk.json  --staple manfendesk-${{ env.VERSION }}.dmg
 
       - name: Rename rustdesk
         shell: bash
@@ -732,16 +755,16 @@ jobs:
           VERSION: ${{ env.VERSION }}
           ARCH: ${{ matrix.job.arch }}
         run: |
-          if [ -f "rustdesk-${VERSION}.dmg" ]; then
-              mv "rustdesk-${VERSION}.dmg" "rustdesk-${VERSION}-${ARCH}.dmg"
+          if [ -f "manfendesk-${VERSION}.dmg" ]; then
+              mv "manfendesk-${VERSION}.dmg" "manfendesk-${VERSION}-${ARCH}.dmg"
           fi
-          test -f "rustdesk-${VERSION}-${ARCH}.dmg"
+          test -f "manfendesk-${VERSION}-${ARCH}.dmg"
 
       - name: Upload macOS DMG
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: mfdesk-macos-${{ matrix.job.arch }}
-          path: ./rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.dmg
+          name: manfendesk-macos-${{ matrix.job.arch }}
+          path: ./manfendesk-${{ env.VERSION }}-${{ matrix.job.arch }}.dmg
           if-no-files-found: error
 
       - name: Publish DMG package (tags only)
@@ -751,13 +774,13 @@ jobs:
           prerelease: true
           tag_name: ${{ env.TAG_NAME }}
           files: |
-            rustdesk*-${{ matrix.job.arch }}.dmg
+            manfendesk*-${{ matrix.job.arch }}.dmg
 
   build-rustdesk-android:
     needs: [generate-bridge]
     permissions:
       contents: write
-    name: build mfdesk android apk ${{ matrix.job.target }}
+    name: build manfendesk android apk ${{ matrix.job.target }}
     runs-on: ${{ matrix.job.os }}
     strategy:
       fail-fast: false
@@ -989,7 +1012,7 @@ jobs:
               # build flutter
               pushd flutter
               flutter build apk "--${{ matrix.job.reltype }}" --target-platform android-arm64 --split-per-abi
-              mv build/app/outputs/flutter-apk/app-arm64-v8a-${{ matrix.job.reltype }}.apk ../rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}${{ matrix.job.suffix }}.apk
+              mv build/app/outputs/flutter-apk/app-arm64-v8a-${{ matrix.job.reltype }}.apk ../manfendesk-${{ env.VERSION }}-${{ matrix.job.arch }}${{ matrix.job.suffix }}.apk
             ;;
             armv7-linux-androideabi)
               mkdir -p ./flutter/android/app/src/main/jniLibs/armeabi-v7a
@@ -998,7 +1021,7 @@ jobs:
               # build flutter
               pushd flutter
               flutter build apk "--${{ matrix.job.reltype }}" --target-platform android-arm --split-per-abi
-              mv build/app/outputs/flutter-apk/app-armeabi-v7a-${{ matrix.job.reltype }}.apk ../rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}${{ matrix.job.suffix }}.apk
+              mv build/app/outputs/flutter-apk/app-armeabi-v7a-${{ matrix.job.reltype }}.apk ../manfendesk-${{ env.VERSION }}-${{ matrix.job.arch }}${{ matrix.job.suffix }}.apk
             ;;
             x86_64-linux-android)
               mkdir -p ./flutter/android/app/src/main/jniLibs/x86_64
@@ -1007,7 +1030,7 @@ jobs:
               # build flutter
               pushd flutter
               flutter build apk "--${{ matrix.job.reltype }}" --target-platform android-x64 --split-per-abi
-              mv build/app/outputs/flutter-apk/app-x86_64-${{ matrix.job.reltype }}.apk ../rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}${{ matrix.job.suffix }}.apk
+              mv build/app/outputs/flutter-apk/app-x86_64-${{ matrix.job.reltype }}.apk ../manfendesk-${{ env.VERSION }}-${{ matrix.job.arch }}${{ matrix.job.suffix }}.apk
             ;;
             i686-linux-android)
               mkdir -p ./flutter/android/app/src/main/jniLibs/x86
@@ -1016,12 +1039,12 @@ jobs:
               # build flutter
               pushd flutter
               flutter build apk "--${{ matrix.job.reltype }}" --target-platform android-x86 --split-per-abi
-              mv build/app/outputs/flutter-apk/app-x86-${{ matrix.job.reltype }}.apk ../rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}${{ matrix.job.suffix }}.apk
+              mv build/app/outputs/flutter-apk/app-x86-${{ matrix.job.reltype }}.apk ../manfendesk-${{ env.VERSION }}-${{ matrix.job.arch }}${{ matrix.job.suffix }}.apk
             ;;
           esac
           popd
           mkdir -p signed-apk; pushd signed-apk
-          mv ../rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}${{ matrix.job.suffix }}.apk .
+          mv ../manfendesk-${{ env.VERSION }}-${{ matrix.job.arch }}${{ matrix.job.suffix }}.apk .
 
       # https://github.com/r0adkll/sign-android-release/issues/84#issuecomment-1889636075
       - name: Setup sign tool version variable
@@ -1049,7 +1072,7 @@ jobs:
         if: env.ANDROID_SIGNING_KEY != ''
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: mfdesk-android-${{ matrix.job.arch }}
+          name: manfendesk-android-${{ matrix.job.arch }}
           path: ${{ steps.sign-rustdesk.outputs.signedReleaseFile }}
           if-no-files-found: error
 
@@ -1057,8 +1080,8 @@ jobs:
         if: env.ANDROID_SIGNING_KEY == ''
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: mfdesk-android-${{ matrix.job.arch }}-unsigned
-          path: signed-apk/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.apk
+          name: manfendesk-android-${{ matrix.job.arch }}-unsigned
+          path: signed-apk/manfendesk-${{ env.VERSION }}-${{ matrix.job.arch }}.apk
           if-no-files-found: error
 
       - name: Publish signed apk package (tags only)
@@ -1077,7 +1100,7 @@ jobs:
           prerelease: true
           tag_name: ${{ env.TAG_NAME }}
           files: |
-            signed-apk/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.apk
+            signed-apk/manfendesk-${{ env.VERSION }}-${{ matrix.job.arch }}.apk
 
 
   build-rustdesk-linux:
@@ -1086,7 +1109,7 @@ jobs:
     needs: [generate-bridge]
     permissions:
       contents: write
-    name: build mfdesk linux deb ${{ matrix.job.target }}
+    name: build manfendesk linux deb ${{ matrix.job.target }}
     runs-on: ${{ matrix.job.on }}
     strategy:
       fail-fast: false
@@ -1421,7 +1444,7 @@ jobs:
       - name: Upload deb
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: mfdesk-linux-${{ matrix.job.arch }}-deb
+          name: manfendesk-linux-${{ matrix.job.arch }}-deb
           path: "*-${{ matrix.job.arch }}.deb"
           if-no-files-found: error
 

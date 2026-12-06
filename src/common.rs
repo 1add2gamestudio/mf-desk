@@ -1384,7 +1384,36 @@ pub fn get_local_option(key: &str) -> String {
     v
 }
 
+/// True when the API server address comes from something the user (or the
+/// packager) configured on purpose, as opposed to being inferred.
+///
+/// Explicit sources are the `api-server` option and, on Windows, the `api=`
+/// field encoded in the executable name by a custom build. An address derived
+/// from `custom-rendezvous-server` (the `<id-server>:21114` convention of
+/// RustDesk Server Pro) or the built-in fallback host is NOT explicit: our
+/// self-hosted hbbs has no API on that port and the fallback host does not
+/// exist, so nothing should be posted to either unless the user opted in.
+fn has_explicit_api_server(api: &str) -> bool {
+    if !api.is_empty() {
+        return true;
+    }
+    #[cfg(windows)]
+    if let Ok(lic) = crate::platform::windows::get_license_from_exe_name() {
+        if !lic.api.is_empty() {
+            return true;
+        }
+    }
+    false
+}
+
 pub fn get_audit_server(api: String, custom: String, typ: String) -> String {
+    // ManfenDesk: audit posts are off unless an API server was configured
+    // explicitly. The controller-side connection audit in particular is sent
+    // whenever someone connects to this device, which the user did not ask
+    // for, and it carries the device uuid.
+    if !has_explicit_api_server(&api) {
+        return "".to_owned();
+    }
     let url = get_api_server(api, custom);
     if url.is_empty() || is_public(&url) {
         return "".to_owned();
@@ -3301,6 +3330,46 @@ mod tests {
         assert_eq!(
             get_api_server_("".to_owned(), "2001:db8::1".to_owned()),
             "http://[2001:db8::1]:21114"
+        );
+    }
+
+    #[test]
+    fn test_audit_server_requires_an_explicit_api_server() {
+        // Nothing configured: no audit post, for every audit type.
+        for typ in ["conn", "file", "alarm", "conn/active"] {
+            assert_eq!(
+                get_audit_server("".to_owned(), "".to_owned(), typ.to_owned()),
+                ""
+            );
+        }
+        // An address merely inferred from the ID server is not an opt-in.
+        assert_eq!(
+            get_audit_server(
+                "".to_owned(),
+                "id-hk.desk.1add2.com".to_owned(),
+                "conn".to_owned()
+            ),
+            ""
+        );
+        assert!(!has_explicit_api_server(""));
+        // The `api-server` option is the opt-in.
+        assert!(has_explicit_api_server("https://api.example.com"));
+        assert_eq!(
+            get_audit_server(
+                "https://api.example.com".to_owned(),
+                "".to_owned(),
+                "conn".to_owned()
+            ),
+            "https://api.example.com/api/audit/conn"
+        );
+        // ...but still never to the upstream public API.
+        assert_eq!(
+            get_audit_server(
+                "https://admin.rustdesk.com".to_owned(),
+                "".to_owned(),
+                "conn".to_owned()
+            ),
+            ""
         );
     }
 

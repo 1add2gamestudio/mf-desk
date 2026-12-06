@@ -52,9 +52,14 @@ pub fn signal_receiver() -> broadcast::Receiver<Vec<i32>> {
 
 #[cfg(not(any(target_os = "ios")))]
 fn start_hbbs_sync() -> broadcast::Sender<Vec<i32>> {
+    // ManfenDesk: the heartbeat / sysinfo / device-info upload loop is disabled.
+    // `start_hbbs_sync_async()` posted to `<api>/api/heartbeat`, `/api/sysinfo` and
+    // `/api/sysinfo_ver` every 3s. Our API host does not exist yet, so the loop only
+    // produced failing requests and log spam. Only the channel is created here so that
+    // `signal_receiver()` (web-console "disconnect" signal) and `is_pro()` still work for
+    // their callers; no thread is spawned and no request is ever sent.
     let (tx, _rx) = broadcast::channel::<Vec<i32>>(16);
-    std::thread::spawn(move || start_hbbs_sync_async());
-    return tx;
+    tx
 }
 
 #[derive(Debug, Serialize, Deserialize)]

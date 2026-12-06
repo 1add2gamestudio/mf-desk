@@ -602,7 +602,10 @@ class _GeneralState extends State<_General> {
             ),
           ),
       ],
-      if (!isWeb && !bind.isCustomClient())
+      // ManfenDesk: no `isCustomClient()` gate. That helper is true for every one of our
+      // builds, which hid the switch while `checkUpdate()` (common.dart) did run, leaving
+      // the user no way to turn the check off. The Rust side honours this option.
+      if (!isWeb)
         _OptionCheckBox(
           context,
           'Check for software update on startup',

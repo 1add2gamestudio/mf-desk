@@ -648,21 +648,22 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
           gFFI.invokeMethod(AndroidChannel.kSetStartOnBootOpt, toValue);
         }));
 
-    if (!bind.isCustomClient()) {
-      enhancementsTiles.add(
-        SettingsTile.switchTile(
-          initialValue: _checkUpdateOnStartup,
-          title:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(translate('Check for software update on startup')),
-          ]),
-          onToggle: (bool toValue) async {
-            await mainSetLocalBoolOption(kOptionEnableCheckUpdate, toValue);
-            setState(() => _checkUpdateOnStartup = toValue);
-          },
-        ),
-      );
-    }
+    // ManfenDesk: no `isCustomClient()` gate. That helper is true for every one of our
+    // builds, which hid the switch while `checkUpdate()` (common.dart) did run, leaving
+    // the user no way to turn the check off. The Rust side honours this option.
+    enhancementsTiles.add(
+      SettingsTile.switchTile(
+        initialValue: _checkUpdateOnStartup,
+        title:
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(translate('Check for software update on startup')),
+        ]),
+        onToggle: (bool toValue) async {
+          await mainSetLocalBoolOption(kOptionEnableCheckUpdate, toValue);
+          setState(() => _checkUpdateOnStartup = toValue);
+        },
+      ),
+    );
 
     enhancementsTiles.add(
       SettingsTile.switchTile(

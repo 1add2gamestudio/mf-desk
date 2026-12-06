@@ -1006,8 +1006,10 @@ class KeyHelpTools extends StatefulWidget {
 }
 
 class _KeyHelpToolsState extends State<KeyHelpTools> {
-  var _more = true;
-  var _fn = false;
+  // Defaults tuned for phone use: F keys and core keys (Esc/Tab/arrows/Enter/copy/paste)
+  // are visible at once; the less common keys sit behind "...".
+  var _more = false;
+  var _fn = true;
   var _pin = false;
   final _keyboardVisibilityController = KeyboardVisibilityController();
   final _key = GlobalKey();
@@ -1122,14 +1124,37 @@ class _KeyHelpToolsState extends State<KeyHelpTools> {
         inputModel.inputKey('VK_$name');
       }));
     }
-    final more = <Widget>[
-      SizedBox(width: 9999),
+    final core = <Widget>[
       wrap('Esc', () {
         inputModel.inputKey('VK_ESCAPE');
       }),
       wrap('Tab', () {
         inputModel.inputKey('VK_TAB');
       }),
+      wrap('', () {
+        inputModel.inputKey('VK_LEFT');
+      }, icon: Icons.keyboard_arrow_left),
+      wrap('', () {
+        inputModel.inputKey('VK_UP');
+      }, icon: Icons.keyboard_arrow_up),
+      wrap('', () {
+        inputModel.inputKey('VK_DOWN');
+      }, icon: Icons.keyboard_arrow_down),
+      wrap('', () {
+        inputModel.inputKey('VK_RIGHT');
+      }, icon: Icons.keyboard_arrow_right),
+      wrap('Enter', () {
+        inputModel.inputKey('VK_ENTER');
+      }),
+      wrap(isMac ? 'Cmd+C' : 'Ctrl+C', () {
+        sendPrompt(isMac, 'VK_C');
+      }),
+      wrap(isMac ? 'Cmd+V' : 'Ctrl+V', () {
+        sendPrompt(isMac, 'VK_V');
+      }),
+    ];
+    final more = <Widget>[
+      SizedBox(width: 9999),
       wrap('Home', () {
         inputModel.inputKey('VK_HOME');
       }),
@@ -1167,28 +1192,6 @@ class _KeyHelpToolsState extends State<KeyHelpTools> {
         wrap('Menu', () {
           inputModel.inputKey('Apps');
         }),
-      wrap('Enter', () {
-        inputModel.inputKey('VK_ENTER');
-      }),
-      SizedBox(width: 9999),
-      wrap('', () {
-        inputModel.inputKey('VK_LEFT');
-      }, icon: Icons.keyboard_arrow_left),
-      wrap('', () {
-        inputModel.inputKey('VK_UP');
-      }, icon: Icons.keyboard_arrow_up),
-      wrap('', () {
-        inputModel.inputKey('VK_DOWN');
-      }, icon: Icons.keyboard_arrow_down),
-      wrap('', () {
-        inputModel.inputKey('VK_RIGHT');
-      }, icon: Icons.keyboard_arrow_right),
-      wrap(isMac ? 'Cmd+C' : 'Ctrl+C', () {
-        sendPrompt(isMac, 'VK_C');
-      }),
-      wrap(isMac ? 'Cmd+V' : 'Ctrl+V', () {
-        sendPrompt(isMac, 'VK_V');
-      }),
       wrap(isMac ? 'Cmd+S' : 'Ctrl+S', () {
         sendPrompt(isMac, 'VK_S');
       }),
@@ -1209,6 +1212,8 @@ class _KeyHelpToolsState extends State<KeyHelpTools> {
           children: <Widget>[SizedBox(width: 9999)] +
               modifiers +
               keys +
+              <Widget>[SizedBox(width: 9999)] +
+              core +
               (_fn ? fn : []) +
               (_more ? more : []),
         ));

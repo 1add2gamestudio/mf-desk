@@ -12,7 +12,6 @@ import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/desktop/pages/connection_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_tab_page.dart';
-import 'package:flutter_hbb/desktop/widgets/update_progress.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/server_model.dart';
 import 'package:flutter_hbb/models/state_model.dart';
@@ -440,31 +439,26 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         await start_service(true);
       });
     }
-    if (!bind.isCustomClient() &&
-        updateUrl.isNotEmpty &&
-        !isCardClosed &&
-        bind.mainUriPrefixSync().contains('rustdesk')) {
-      final isToUpdate = (isWindows || isMacOS) && bind.mainIsInstalled();
-      String btnText = isToUpdate ? 'Update' : 'Download';
-      GestureTapCallback onPressed = () async {
-        final Uri url = Uri.parse(kBrandDownloadUrl);
+    // ManfenDesk: upstream hid this card from custom clients and only showed it for the
+    // `rustdesk://` scheme. `isCustomClient()` is `APP_NAME != "RustDesk"`, which is always
+    // true here, and our scheme is `manfendesk://`, so both checks together meant the card was
+    // never built. The URL is this build's own download link (see checkUpdate()).
+    if (updateUrl.isNotEmpty && !isCardClosed) {
+      // Always "Download", never "Update": handleUpdate() verifies a GitHub release page and
+      // its signed metadata (src/updater/artifact.rs), which rejects our download links and
+      // would only raise an error dialog. The user downloads the package and installs it.
+      void onPressed() async {
+        final Uri url = Uri.parse(updateUrl);
         await launchUrl(url);
-      };
-      if (isToUpdate) {
-        onPressed = () {
-          handleUpdate(updateUrl);
-        };
       }
       return buildInstallCard(
           "Status",
           "${translate("new-version-of-{${bind.mainGetAppNameSync()}}-tip")} (${bind.mainGetNewVersion()}).",
-          btnText,
+          'Download',
           onPressed,
           closeButton: true,
-          help: isToUpdate ? 'Changelog' : null,
-          link: isToUpdate
-              ? kBrandReleaseNotesUrl
-              : null);
+          help: 'Changelog',
+          link: kBrandReleaseNotesUrl);
     }
     if (systemError.isNotEmpty) {
       return buildInstallCard("", systemError, "", () {});

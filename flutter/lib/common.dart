@@ -4107,19 +4107,21 @@ void earlyAssert() {
 }
 
 void checkUpdate() {
+  // ManfenDesk: no `isCustomClient()` gate here. It is `APP_NAME != "RustDesk"`, so it was true
+  // for every one of our builds and the check never ran: `stateGlobal.updateUrl` stayed empty
+  // and no "new version" card could appear. The Rust side (check_software_update) already has
+  // no such gate and still honours the user's `enable-check-update` option.
   if (!isWeb) {
-    if (!bind.isCustomClient()) {
-      platformFFI.registerEventHandler(
-          kCheckSoftwareUpdateFinish, kCheckSoftwareUpdateFinish,
-          (Map<String, dynamic> evt) async {
-        if (evt['url'] is String) {
-          stateGlobal.updateUrl.value = evt['url'];
-        }
-      });
-      Timer(const Duration(seconds: 1), () async {
-        bind.mainGetSoftwareUpdateUrl();
-      });
-    }
+    platformFFI.registerEventHandler(
+        kCheckSoftwareUpdateFinish, kCheckSoftwareUpdateFinish,
+        (Map<String, dynamic> evt) async {
+      if (evt['url'] is String) {
+        stateGlobal.updateUrl.value = evt['url'];
+      }
+    });
+    Timer(const Duration(seconds: 1), () async {
+      bind.mainGetSoftwareUpdateUrl();
+    });
   }
 }
 

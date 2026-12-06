@@ -33,7 +33,7 @@ design choice to confirm.
 | `flutter/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-*.png` (15 files, from `Contents.json`) | opaque RGB | iOS app icon |
 | `flutter/android/app/src/main/res/mipmap-{m,h,xh,xxh,xxxh}dpi/ic_launcher.png`, `ic_launcher_round.png`, `ic_launcher_foreground.png`, `ic_stat_logo.png` | per density | Android launcher, adaptive foreground, status-bar icon |
 | `fastlane/metadata/android/en-US/images/icon.png` | 256 | F-Droid/fastlane metadata |
-| `flutter/assets/icon.svg` (only with `--with-assets`) | SVG | Flutter UI asset; directory belongs to the Flutter workstream |
+| `flutter/assets/icon.svg` (only with `--with-assets`) | SVG | In-app icon: `loadIcon()` in `flutter/lib/common.dart`, 16 px in the desktop title bar and 30 px on the controlled-end window. Written unchanged from `logo-B.svg`; tracked in git (negated in `.gitignore`) |
 
 ## Not generated (needs separate decision or artwork)
 
@@ -46,5 +46,5 @@ design choice to confirm.
 | `res/rustdesk-banner.svg`, `res/rustdesk-server-pro-ar.svg` | upstream banner / Server Pro advert; only referenced from `docs/README*.md`; delete when docs are cleaned (W5) |
 | `res/msi/Package/Resources/*` (WiX dialog bitmaps, if any) | optional custom dialog bitmaps for the MSI; none shipped in the repo |
 | `res/vcpkg/**`, `res/fdroid/**` | build patches, no artwork |
-| Runtime assets `flutter/assets/icon.png`, `icon.ico`, `logo*.png` | not tracked in git; the upstream CI copies them in for custom-branded builds (read by `src/tray.rs` and `src/platform/windows.rs`). Make sure the build supplies ours (W0/CI) |
+| Runtime assets `flutter/assets/icon.png`, `icon.ico`, `logo*.png` | Deliberately **not** shipped, and the build must not add them. `src/tray.rs` loads `data/flutter_assets/assets/icon.png` ahead of its built-in tray icon, and on macOS that image is drawn as a template (alpha mask only). The colour logo's mask is a solid monitor, so a shipped `icon.png` would replace the single-colour menu-bar silhouette above by a plain blob and lose the check mark. Without it `loadIcon()` falls back to `icon.svg`. `icon.ico` only matters for a per-customer MSI shortcut icon (`get_custom_icon` in `src/platform/windows.rs`); the shortcuts then use the executable's own icon, which is `res/icon.ico`. |
 | `flutter/lib/**` icon widgets, `src/ui/**` (Sciter) | not W3 |

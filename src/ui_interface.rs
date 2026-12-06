@@ -24,7 +24,6 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use crate::common::SOFTWARE_UPDATE_URL;
 #[cfg(feature = "flutter")]
 use crate::hbbs_http::account;
 #[cfg(not(any(target_os = "ios")))]
@@ -804,14 +803,10 @@ pub fn current_is_wayland() -> bool {
 
 #[inline]
 pub fn get_new_version() -> String {
-    SOFTWARE_UPDATE_URL
-        .lock()
-        .unwrap()
-        .trim_end_matches('/')
-        .rsplit('/')
-        .next()
-        .unwrap_or("")
-        .to_owned()
+    // The `version` field of the version JSON, recorded next to `SOFTWARE_UPDATE_URL` when the
+    // update is found. The URL is a download link whose last segment is a file name (e.g.
+    // `manfendesk-1.6.0-windows-x86_64.exe`), so it is not a version. Empty means no update.
+    hbb_common::version_info::new_version()
 }
 
 #[inline]

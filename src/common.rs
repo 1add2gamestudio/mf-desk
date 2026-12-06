@@ -1156,6 +1156,7 @@ pub(crate) fn display_version_from_release_id(release_id: &str) -> ResultType<St
 fn clear_software_update_url() {
     let mut update_url = SOFTWARE_UPDATE_URL.lock().unwrap();
     *update_url = String::new();
+    hbb_common::version_info::set_new_version("", "");
 }
 
 fn process_software_update_check_response(bytes: Bytes) -> ResultType<()> {
@@ -1170,6 +1171,9 @@ fn process_software_update_check_response(bytes: Bytes) -> ResultType<()> {
         clear_software_update_url();
         return Ok(());
     };
+    // The UI reads the version with `get_new_version()` when it handles the event below, so it
+    // is recorded first. The URL stays the single source of truth for "is there an update".
+    hbb_common::version_info::set_new_version(&info.version, &response_url);
     #[cfg(feature = "flutter")]
     {
         let mut m = HashMap::new();

@@ -4,11 +4,41 @@
 //! GET on `VERSION_JSON_URL`: no body, no device fingerprint, no cookies.
 
 use crate::{bail, ResultType};
-use serde::Deserialize;
+// `serde_derive::Deserialize`, as in the rest of this crate: `serde::Deserialize` only re-exports
+// the derive macro under `serde/derive`, which nothing enables here, so that spelling compiles in
+// `cargo test -p hbb_common` (another test dependency turns the feature on) but not in the app.
+use serde_derive::Deserialize;
 use std::collections::HashMap;
+use std::sync::{Mutex, OnceLock};
 
 /// The single place that names the update endpoint.
 pub const VERSION_JSON_URL: &str = "https://desk.1add2.com/version.json";
+
+/// The `version` of the update currently offered by the client, `x.y.z`, or empty when there is
+/// none. It is a peer of the client's pending download URL: both are written together by
+/// `set_new_version` and the URL alone decides whether an update is offered.
+static NEW_VERSION: OnceLock<Mutex<String>> = OnceLock::new();
+
+fn new_version_cell() -> &'static Mutex<String> {
+    NEW_VERSION.get_or_init(|| Mutex::new(String::new()))
+}
+
+/// Records `version` as the offered update together with its download `url`. An empty `url` means
+/// no update is offered, and then the version is cleared as well, so the UI can never show a
+/// version that has no download.
+pub fn set_new_version(version: &str, url: &str) {
+    let version = if url.is_empty() { "" } else { version };
+    let mut cell = new_version_cell().lock().unwrap_or_else(|e| e.into_inner());
+    *cell = version.to_owned();
+}
+
+/// The offered update's `version`, or `""` when there is none.
+pub fn new_version() -> String {
+    new_version_cell()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone()
+}
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct VersionInfo {
@@ -189,5 +219,73 @@ mod tests {
     fn platform_key_has_os_and_arch() {
         let key = platform_key();
         assert!(key.contains('-'), "{key}");
+    }
+
+    // `NEW_VERSION` is process-wide and tests run in parallel threads, so every test that touches
+    // it holds one shared lock for its whole body; without that, one test's reset could land
+    // between another's write and its read.
+    static NEW_VERSION_TEST_LOCK: Mutex<()> = Mutex::new(());
+
+    fn lock_new_version() -> std::sync::MutexGuard<'static, ()> {
+        NEW_VERSION_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Parses `body`, resolves the link for `current` the way the client does, records it as the
+    /// offered update and returns what the UI would read.
+    fn offered_version(body: &str, current: &str) -> String {
+        let info = parse_version_info(body.as_bytes()).unwrap();
+        let url = update_target(&info, current, "windows-x86_64").unwrap_or_default();
+        set_new_version(&info.version, &url);
+        new_version()
+    }
+
+    #[test]
+    fn new_version_is_the_version_field_not_the_file_name() {
+        let _guard = lock_new_version();
+        // A direct link ends in the file name; the UI must show the `version` field instead.
+        assert_eq!(offered_version(&doc(""), "1.5.3"), "1.6.0");
+    }
+
+    #[test]
+    fn new_version_keeps_v_prefix() {
+        let _guard = lock_new_version();
+        let v = doc("").replace("\"1.6.0\"", "\"v1.10.0\"");
+        assert_eq!(offered_version(&v, "1.9.9"), "v1.10.0");
+    }
+
+    #[test]
+    fn new_version_cleared_when_no_update() {
+        let _guard = lock_new_version();
+        set_new_version("1.6.0", "https://desk.1add2.com/dl/w.exe");
+        // Up to date, or a newer local build: the version is cleared with the URL.
+        assert_eq!(offered_version(&doc(""), "1.6.0"), "");
+        assert_eq!(offered_version(&doc(""), "1.7.0"), "");
+    }
+
+    #[test]
+    fn new_version_cleared_without_platform_link_or_page() {
+        let _guard = lock_new_version();
+        set_new_version("1.6.0", "https://desk.1add2.com/dl/w.exe");
+        // This platform has neither a direct link nor a page: nothing is offered.
+        let body = r#"{"version":"1.6.0","page":"","downloads":{}}"#;
+        assert_eq!(offered_version(body, "1.5.3"), "");
+    }
+
+    #[test]
+    fn new_version_cleared_without_a_url() {
+        let _guard = lock_new_version();
+        // A version is never shown without a download: an empty URL clears it regardless of the
+        // version passed in.
+        set_new_version("1.6.0", "https://desk.1add2.com/dl/w.exe");
+        set_new_version("1.6.0", "");
+        assert_eq!(new_version(), "");
+    }
+
+    #[test]
+    fn rejects_missing_version_field() {
+        // `version` is the only required field: a document without it is rejected whole, so no
+        // update (and no displayed version) can come from it.
+        let body = r#"{"notes":"n","page":"https://desk.1add2.com/download"}"#;
+        assert!(parse_version_info(body.as_bytes()).is_err());
     }
 }

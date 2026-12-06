@@ -21,6 +21,9 @@ cert.pfx
 # otherwise a fresh clone cannot regenerate the platform icons (res/gen-icons.py).
 !res/icon-src/
 !res/icon-src/*.svg
+# ManfenDesk: the in-app icon shown by loadIcon() (flutter/lib/common.dart) is a tracked asset
+# like its neighbours in flutter/assets, so it must not be dropped by the *svg rule.
+!flutter/assets/icon.svg
 sciter.dll
 **pdb
 src/bridge_generated.rs

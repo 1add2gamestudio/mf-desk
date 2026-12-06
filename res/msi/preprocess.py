@@ -13,6 +13,9 @@ from pathlib import Path
 import shutil
 from xml.sax.saxutils import quoteattr
 
+# The upstream product name. Anything else gets fresh component GUIDs and its own UpgradeCode,
+# so keep these comparisons against the upstream name; do not change them to our name.
+UPSTREAM_APP_NAME = "RustDesk"
 g_indent_unit = "\t"
 g_version = ""
 g_build_date = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -27,15 +30,15 @@ g_arpsystemcomponent = {
     },
     "Contact": {
         "msi": "ARPCONTACT",
-        "v": "https://github.com/rustdesk/rustdesk",
+        "v": "https://desk.1add2.com",
     },
     "HelpLink": {
         "msi": "ARPHELPLINK",
-        "v": "https://github.com/rustdesk/rustdesk/issues/",
+        "v": "https://desk.1add2.com",
     },
     "ReadMe": {
         "msi": "ARPREADME",
-        "v": "https://github.com/rustdesk/rustdesk",
+        "v": "https://desk.1add2.com",
     },
 }
 
@@ -81,7 +84,7 @@ def make_parser():
         help='Connection type, e.g. "incoming", "outgoing". Default is empty, means incoming-outgoing',
     )
     parser.add_argument(
-        "--app-name", type=str, default="RustDesk", help="The app name."
+        "--app-name", type=str, default="ManfenDesk", help="The app name."
     )
     parser.add_argument(
         "-v", "--version", type=str, default="", help="The app version."
@@ -93,7 +96,7 @@ def make_parser():
         "-m",
         "--manufacturer",
         type=str,
-        default="Purslane Tech Pte. Ltd.",
+        default="1add2 APP Studio",
         help="The app manufacturer.",
     )
     return parser
@@ -276,6 +279,9 @@ def replace_app_name_in_langs(app_name):
         with open(file_path, "r", encoding="utf-8") as f:
             lines = f.readlines()
         for i, line in enumerate(lines):
+            # Keep upstream attribution lines verbatim (e.g. "Adapted by RustDesk ...").
+            if "Adapted by RustDesk" in line:
+                continue
             lines[i] = line.replace("RustDesk", app_name)
         with open(file_path, "w", encoding="utf-8") as f:
             f.writelines(lines)
@@ -498,7 +504,7 @@ def init_global_vars(dist_dir, app_name, args):
 
 
 def update_license_file(app_name):
-    if app_name == "RustDesk":
+    if app_name == UPSTREAM_APP_NAME:
         return
     license_file = Path(sys.argv[0]).parent.joinpath("Package/License.rtf")
     with open(license_file, "r", encoding="utf-8") as f:
@@ -544,7 +550,7 @@ if __name__ == "__main__":
     if not gen_pre_vars(args, dist_dir):
         sys.exit(-1)
 
-    if app_name != "RustDesk":
+    if app_name != UPSTREAM_APP_NAME:
         replace_component_guids_in_wxs()
 
     if not gen_upgrade_info():

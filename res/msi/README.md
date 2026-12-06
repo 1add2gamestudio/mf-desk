@@ -1,4 +1,4 @@
-# RustDesk msi project
+# ManfenDesk msi project (derived from the RustDesk msi project)
 
 Use Visual Studio 2022 to compile this project.
 

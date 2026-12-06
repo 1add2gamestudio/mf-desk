@@ -5,10 +5,10 @@
 // 'flutter create' template.
 
 // The application's name. By default this is also the title of the Flutter window.
-PRODUCT_NAME = MFDesk
+PRODUCT_NAME = ManfenDesk
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = com.oneaddtwo.mfdesk
+PRODUCT_BUNDLE_IDENTIFIER = com.oneaddtwo.manfendesk
 
 // The copyright displayed in application information
 PRODUCT_COPYRIGHT = Copyright © 2026 1add2 APP Studio. Based on RustDesk (AGPL-3.0).

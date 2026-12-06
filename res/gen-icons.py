@@ -9,9 +9,11 @@ Usage:
 Dependencies
     - Python 3.8+ (standard library only).
     - An SVG rasteriser on PATH: `rsvg-convert` (recommended: `brew install librsvg`,
-      `apt install librsvg2-bin`) or `inkscape` (1.x). Nothing else is needed:
-      ICO and ICNS containers are written by this script (PNG-compressed entries),
-      so ImageMagick / iconutil / sips are NOT required.
+      `apt install librsvg2-bin`) or `inkscape` (1.x). ImageMagick / sips are NOT needed.
+    - Apple's `iconutil` (macOS only) for the macOS group: the small ICNS entries use an
+      RLE-compressed format that cannot be written by hand, so `iconutil` assembles the
+      ICNS from an .iconset. Run `--only macos` on a Mac. The generated icons are
+      committed, so CI never needs this script.
 
 Input
     logo.svg     Full-colour icon, square viewBox. Should already contain its own
@@ -118,19 +120,31 @@ def write_ico(path, pngs):
     Path(path).write_bytes(head + entries + blobs)
 
 
-ICNS_TYPES = [  # (type, pixel size)
-    ("icp4", 16), ("icp5", 32), ("icp6", 64), ("ic07", 128), ("ic08", 256),
-    ("ic09", 512), ("ic10", 1024), ("ic11", 32), ("ic12", 64), ("ic13", 256),
-    ("ic14", 512),
-]
+# ICNS cannot be assembled by hand correctly for the small sizes: `icp4`/`icp5`/`icp6`
+# need JPEG 2000 payloads (storing PNG bytes there makes macOS decode them as JPEG 2000
+# and render colour noise), and `ic04`/`ic05` are an RLE-compressed "ARGB" format, not a
+# raw bitmap. So the ICNS is built by Apple's own `iconutil` from an .iconset, which
+# encodes every entry the way macOS expects. The generated files are committed, so
+# `iconutil` is only needed on the Mac that regenerates the icons, never in CI.
+ICONSET_ENTRIES = [(16, 1), (16, 2), (32, 1), (32, 2), (128, 1), (128, 2),
+                   (256, 1), (256, 2), (512, 1), (512, 2)]
 
 
 def write_icns(path, png_by_size):
-    body = b""
-    for typ, px in ICNS_TYPES:
-        data = png_by_size[px]
-        body += typ.encode() + struct.pack(">I", len(data) + 8) + data
-    Path(path).write_bytes(b"icns" + struct.pack(">I", len(body) + 8) + body)
+    if not shutil.which("iconutil"):
+        sys.exit("error: building the macOS ICNS needs Apple's `iconutil` (macOS only). "
+                 "Run with --only macos on a Mac, or skip the macos group elsewhere.")
+    iconset = Path(path).parent / "App.iconset"
+    shutil.rmtree(iconset, ignore_errors=True)
+    iconset.mkdir(parents=True)
+    for points, scale in ICONSET_ENTRIES:
+        name = f"icon_{points}x{points}@2x.png" if scale == 2 else f"icon_{points}x{points}.png"
+        (iconset / name).write_bytes(png_by_size[points * scale])
+    subprocess.run(["iconutil", "-c", "icns", str(iconset), "-o", str(path)],
+                   check=True, stdout=subprocess.DEVNULL)
+    shutil.rmtree(iconset, ignore_errors=True)
+    if not Path(path).exists():
+        sys.exit("error: iconutil did not produce the ICNS file")
 
 
 # ---------------------------------------------------------------- generator
@@ -200,7 +214,8 @@ class Gen:
 
     def g_macos(self):
         icns = self.tmp / "AppIcon.icns"
-        write_icns(icns, {px: self.png(px) for _, px in ICNS_TYPES})
+        write_icns(icns, {points * scale: self.png(points * scale)
+                          for points, scale in ICONSET_ENTRIES})
         self.put("flutter/macos/Runner/AppIcon.icns", icns.read_bytes())
 
     def g_ios(self):

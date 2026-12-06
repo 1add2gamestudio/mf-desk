@@ -17,6 +17,10 @@ cert.pfx
 *png
 *svg
 *jpg
+# ManfenDesk: the icon *sources* must be tracked even though upstream ignores *svg/*png,
+# otherwise a fresh clone cannot regenerate the platform icons (res/gen-icons.py).
+!res/icon-src/
+!res/icon-src/*.svg
 sciter.dll
 **pdb
 src/bridge_generated.rs

@@ -1,182 +1,377 @@
-<p align="center">
-  <img src="res/logo-header.svg" alt="RustDesk - Your remote desktop"><br>
-  <a href="#raw-steps-to-build">Build</a> •
-  <a href="#how-to-build-with-docker">Docker</a> •
-  <a href="#file-structure">Structure</a> •
-  <a href="#screenshots">Screenshots</a><br>
-  [<a href="docs/README-UA.md">Українська</a>] | [<a href="docs/README-CS.md">česky</a>] | [<a href="docs/README-ZH.md">中文</a>] | [<a href="docs/README-HU.md">Magyar</a>] | [<a href="docs/README-ES.md">Español</a>] | [<a href="docs/README-FA.md">فارسی</a>] | [<a href="docs/README-FR.md">Français</a>] | [<a href="docs/README-DE.md">Deutsch</a>] | [<a href="docs/README-PL.md">Polski</a>] | [<a href="docs/README-ID.md">Indonesian</a>] | [<a href="docs/README-FI.md">Suomi</a>] | [<a href="docs/README-ML.md">മലയാളം</a>] | [<a href="docs/README-JP.md">日本語</a>] | [<a href="docs/README-NL.md">Nederlands</a>] | [<a href="docs/README-IT.md">Italiano</a>] | [<a href="docs/README-RU.md">Русский</a>] | [<a href="docs/README-PTPT.md">Português (Portugal)</a>] | [<a href="docs/README-PTBR.md">Português (Brasil)</a>] | [<a href="docs/README-EO.md">Esperanto</a>] | [<a href="docs/README-KR.md">한국어</a>] | [<a href="docs/README-AR.md">العربي</a>] | [<a href="docs/README-VN.md">Tiếng Việt</a>] | [<a href="docs/README-DA.md">Dansk</a>] | [<a href="docs/README-GR.md">Ελληνικά</a>] | [<a href="docs/README-TR.md">Türkçe</a>] | [<a href="docs/README-NO.md">Norsk</a>] | [<a href="docs/README-RO.md">Română</a>] | [<a href="docs/README-KA.md">ქართული</a>]<br>
-  <b>We need your help to translate this README, <a href="https://github.com/rustdesk/rustdesk/tree/master/src/lang">RustDesk UI</a> and <a href="https://github.com/rustdesk/doc.rustdesk.com">RustDesk Doc</a> to your native language</b>
-</p>
+# ManfenDesk（满分AI远程控制）
 
-> [!Caution]
-> **Misuse Disclaimer:** <br>
-> The developers of RustDesk do not condone or support any unethical or illegal use of this software. Misuse, such as unauthorized access, control or invasion of privacy, is strictly against our guidelines. The authors are not responsible for any misuse of the application.
+ManfenDesk is a remote desktop application: it lets you view and control
+another computer, transfer files and tunnel TCP connections over the
+network, across Windows, macOS and Android.
 
+It is a modified version of [RustDesk](https://github.com/rustdesk/rustdesk),
+developed by 1add2 APP Studio (一加二工作室). It is **not** the RustDesk
+project, and is not affiliated with or endorsed by it. See
+[Relationship with RustDesk](#relationship-with-rustdesk) below.
 
-Chat with us: [Discord](https://discord.gg/nDceKgxnkV) | [Twitter](https://twitter.com/rustdesk) | [Reddit](https://www.reddit.com/r/rustdesk) | [YouTube](https://www.youtube.com/@rustdesk)
+> [!NOTE]
+> Status: work in progress. There is no public download yet. The builds
+> described below are unsigned internal test builds. The website
+> https://desk.1add2.com is planned and has no content at the moment.
 
-[![RustDesk Server Pro](https://img.shields.io/badge/RustDesk%20Server%20Pro-Advanced%20Features-blue)](https://rustdesk.com/pricing.html)
+## Contents
 
-Yet another remote desktop solution, written in Rust. Works out of the box with no configuration required. You have full control of your data, with no concerns about security. You can use our rendezvous/relay server, [set up your own](https://rustdesk.com/server), or [write your own rendezvous/relay server](https://github.com/rustdesk/rustdesk-server-demo).
+- [What it does](#what-it-does)
+- [Relationship with RustDesk](#relationship-with-rustdesk)
+- [License and attribution](#license-and-attribution)
+- [许可证与归属](#许可证与归属)
+- [Building from source](#building-from-source)
+- [Project structure](#project-structure)
+- [Server component](#server-component)
+- [Disclaimer](#disclaimer)
 
-![image](https://user-images.githubusercontent.com/71636191/171661982-430285f0-2e12-4b1d-9957-4a58e375304d.png)
+## What it does
 
-RustDesk welcomes contribution from everyone. See [CONTRIBUTING.md](docs/CONTRIBUTING.md) for help getting started.
+ManfenDesk inherits the feature set of the RustDesk client. The following
+is summarised from what the upstream repository itself documents (the
+"File Structure" section of the upstream RustDesk README and the
+screenshot captions in it, AGPL-3.0):
 
-[**FAQ**](https://github.com/rustdesk/rustdesk/wiki/FAQ)
+- Remote desktop control. The client talks to an ID/relay server and
+  then waits for a direct (TCP hole punching) or a relayed connection
+  (`src/rendezvous_mediator.rs`).
+- File transfer (`libs/base`: file-system functions for file transfer;
+  `libs/clipboard`: file copy and paste).
+- TCP tunnelling.
+- Desktop and mobile clients (Flutter, in `flutter/`), with a Rust core
+  that provides the audio, clipboard, input and video services
+  (`src/server`).
 
-[**BINARY DOWNLOAD**](https://github.com/rustdesk/rustdesk/releases)
+These are the capabilities of the code base. Which of them have been
+verified in a ManfenDesk build is another matter: so far only build
+metadata has been inspected, not the running features.
 
-[**NIGHTLY BUILD**](https://github.com/rustdesk/rustdesk/releases/tag/nightly)
+Differences from upstream in this repository:
 
-[<img src="https://f-droid.org/badge/get-it-on.png"
-    alt="Get it on F-Droid"
-    height="80">](https://f-droid.org/en/packages/com.carriez.flutter_hbb)
-[<img src="https://flathub.org/api/badge?svg&locale=en"
-    alt="Get it on Flathub"
-    height="80">](https://flathub.org/apps/com.rustdesk.RustDesk)
+- Product name, logo and package identifier: ManfenDesk,
+  `com.oneaddtwo.manfendesk`, URL scheme `manfendesk://`.
+- The default ID/relay servers are the ones operated by 1add2 APP Studio
+  (`id-hk.desk.1add2.com`, `id-us.desk.1add2.com`,
+  `id-uk.desk.1add2.com`, `id-kr.desk.1add2.com`), and the endpoint
+  constants that pointed at rustdesk.com were replaced.
+- The automatic heartbeat, system-info and device-info upload loop is
+  disabled (see `start_hbbs_sync` in `src/hbbs_http/sync.rs`).
+- The software update check fetches `https://desk.1add2.com/version.json`
+  (a plain GET with no device fingerprint; see
+  `libs/hbb_common/src/version_info.rs` and `docs/更新检查说明.md`).
+- The `hbb_common` submodule is vendored into `libs/hbb_common` (there
+  are no git submodules any more).
+- The CI builds a smaller set of platforms (see below).
 
-## Dependencies
+Platforms:
 
-Desktop versions use Flutter or Sciter (deprecated) for GUI. This tutorial is for Sciter only, since it is easier and more friendly to start. Check out our [CI](https://github.com/rustdesk/rustdesk/blob/master/.github/workflows/flutter-build.yml) for building the Flutter version.
+| Phase | Platform | Build target |
+| --- | --- | --- |
+| Phase 1 | Windows | x86_64: installer (MSI) and portable |
+| Phase 1 | macOS | arm64: `.dmg` |
+| Phase 1 | Android | arm64-v8a and armeabi-v7a: `.apk` |
+| Phase 2 | Linux | deb (x86_64) |
+| Phase 2 | iOS | not yet wired to produce an IPA |
 
-Please download Sciter dynamic library yourself.
+Phase-1 builds that include all of the changes above have been produced by
+CI and their metadata inspected; they have **not** yet been installed and
+tested end to end. Phase-2 builds are kept in the workflow but are off by
+default. No Linux or iOS packages are provided at present.
 
-[Windows](https://raw.githubusercontent.com/c-smile/sciter-sdk/master/bin.win/x64/sciter.dll) |
-[Linux](https://raw.githubusercontent.com/c-smile/sciter-sdk/master/bin.lnx/x64/libsciter-gtk.so) |
-[macOS](https://raw.githubusercontent.com/c-smile/sciter-sdk/master/bin.osx/libsciter.dylib)
+## Relationship with RustDesk
 
-## Raw Steps to build
+This repository is a fork of the RustDesk client repository at
+https://github.com/rustdesk/rustdesk , based on upstream commit
+`621cace69651f9b4ad4651bc053ab484d2d96ed2` (2026-12-01). The modifications
+made by 1add2 APP Studio are copyright (c) 2026 1add2 APP Studio and are
+released under the same license as upstream, AGPL-3.0.
 
-- Prepare your Rust development env and C++ build env
+What upstream says about its own licensing, as found at that commit: the
+root `LICENCE` file is the standard GNU AGPL v3 text (this repository
+keeps that file unchanged, under the same name), and upstream's Flatpak
+metadata (`flatpak/com.rustdesk.RustDesk.metainfo.xml` in upstream; here
+renamed to `flatpak/com.oneaddtwo.manfendesk.metainfo.xml`) declares
+`AGPL-3.0-only`. The upstream source files carry no per-file license
+headers. No "or later" grant appears in the upstream client repository,
+which is why this project states the license as version 3.
 
-- Install [vcpkg](https://github.com/microsoft/vcpkg), and set `VCPKG_ROOT` env variable correctly
+The only upstream notice this repository does not carry verbatim is the
+"legal copyright" string of the Windows executables and the macOS app
+bundle, which upstream sets to "Copyright © 2026 Purslane Tech Pte. Ltd.
+All rights reserved." and this project sets to "Copyright © 2026 1add2
+APP Studio. Based on RustDesk (AGPL-3.0)." Both texts and the files
+concerned are recorded in [NOTICE](NOTICE), section 1.
 
-  - Windows: vcpkg install libvpx:x64-windows-static libyuv:x64-windows-static opus:x64-windows-static aom:x64-windows-static
-  - Linux/macOS: vcpkg install libvpx libyuv opus aom
+"RustDesk" and the RustDesk logo are trademarks of their respective
+owners. Purslane Tech Pte. Ltd. is named in upstream's own files as the
+operator of the RustDesk website. The AGPL does not grant trademark
+rights, and this project claims none: ManfenDesk does not use the RustDesk
+name or icon as its product name or icon.
 
-- run `cargo run`
+Some upstream material is retained inside the repository where it is not
+part of the shipped product (for example the translated upstream READMEs
+under `docs/README-*.md`, which still describe RustDesk). See
+[Project structure](#project-structure).
 
-## [Build](https://rustdesk.com/docs/en/dev/build/)
+## License and attribution
 
-## How to Build on Linux
+ManfenDesk is a modified version of
+[RustDesk](https://github.com/rustdesk/rustdesk), developed by
+1add2 APP Studio. It is not affiliated with or endorsed by the RustDesk
+project.
 
-### Ubuntu 18 (Debian 10)
+This program is licensed under the GNU Affero General Public License,
+version 3. See [LICENCE](LICENCE) for the full text and [NOTICE](NOTICE)
+for attribution and third-party components.
+
+### Source code
+
+The complete corresponding source code, including our modifications, is
+available at https://github.com/1add2gamestudio/mf-desk . Every binary we
+release is built from a tag or commit in that repository, and the release
+notes name it, so that the complete corresponding source code of each
+released version can be obtained from the same repository. If you receive
+a binary from us, you are entitled to the source of that exact version.
+If you modify this program and let others interact with it over a network,
+the AGPL requires you to offer them the source of your modified version as
+well.
+
+### Trademarks
+
+"RustDesk" and its logo are trademarks of their owners and are not
+licensed under the AGPL. This project does not use them in its
+distributed form.
+
+## 许可证与归属
+
+满分AI远程控制（客户端，ManfenDesk）由一加二工作室（1add2 APP Studio）基于
+[RustDesk](https://github.com/rustdesk/rustdesk) 修改而来，与 RustDesk 项目
+没有隶属或背书关系。
+
+本程序按 GNU Affero 通用公共许可证第 3 版（AGPL-3.0）授权，全文见
+[LICENCE](LICENCE)，归属与第三方组件见 [NOTICE](NOTICE)。
+
+### 源码获取
+
+包含我们全部修改的完整对应源码公开在
+https://github.com/1add2gamestudio/mf-desk 。我们发布的每个安装包都由该仓库的
+某个标签或提交构建，发布说明里写明对应的标签或提交，按它即可取得该版本的完整
+对应源码。你从我们这里拿到二进制文件，就有权取得该版本对应的源码。如果你修改了
+本程序并让他人通过网络使用，AGPL 要求你同样向他们提供修改后的源码。
+
+### 商标
+
+"RustDesk" 名称与图标属其权利人，不在 AGPL 授权范围内，本项目对外分发的版本
+不使用它们。
+
+## Building from source
+
+The reference build is the GitHub Actions workflow in
+`.github/workflows/flutter-build.yml`. It is the only build that has been
+run for the phase-1 platforms; the notes below describe what it does, so
+that a local build follows the same steps. Tool versions are pinned in the
+workflow's `env:` block and are repeated here for convenience: if they
+disagree, the workflow is right.
+
+### Prerequisites
+
+| Tool | Windows x64 | macOS arm64 | Android |
+| --- | --- | --- | --- |
+| Rust | 1.75 | 1.81 (`MAC_RUST_VERSION`) | 1.75 |
+| Flutter | 3.24.5 | 3.44.9 (`FLUTTER_MACOS_ARM_VERSION`), plus the patches below | 3.24.5 |
+| vcpkg | commit `9e593bb18ea69cc5095e012465dcd675a822ed0d` | same | same |
+| vcpkg triplet | `x64-windows-static` | `arm64-osx` | `arm64-android` / `arm-neon-android` |
+| Other | LLVM 15.0.6; Visual Studio with C++ workload (runner image `windows-2022`) | Xcode; `brew install llvm create-dmg pkg-config gnu-sed`; NASM 2.16.x (not 3.x) | NDK r28c; `cargo-ndk` 3.1.2; JDK 17; Ubuntu 24.04 packages listed in the workflow |
+
+The repository has **no git submodules**, so a plain `git clone` is
+enough:
 
 ```sh
-sudo apt install -y zip g++ gcc git curl wget nasm yasm libgtk-3-dev clang libxcb-randr0-dev libxdo-dev \
-        libxfixes-dev libxcb-shape0-dev libxcb-xfixes0-dev libasound2-dev libpulse-dev cmake make \
-        libclang-dev ninja-build libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+git clone https://github.com/1add2gamestudio/mf-desk
+cd mf-desk
 ```
 
-### openSUSE Tumbleweed
+Set `VCPKG_ROOT` to your vcpkg checkout, checked out at the commit above
+(see `vcpkg.json`; the overlay ports in `res/vcpkg` and triplets in
+`res/vcpkg-triplets` are used automatically).
+
+### Step 1: generate the Flutter/Rust bridge (required)
+
+The files `src/bridge_generated.rs`, `src/bridge_generated.io.rs`,
+`flutter/lib/generated_bridge.dart`,
+`flutter/lib/generated_bridge.freezed.dart` and
+`flutter/macos/Runner/bridge_generated.h` are **not committed** (they are
+in `.gitignore`). Without them nothing builds. The `generate-bridge` job
+in `.github/workflows/bridge.yml` does this with:
 
 ```sh
-sudo zypper install gcc-c++ git curl wget nasm yasm gcc gtk3-devel clang libxcb-devel libXfixes-devel cmake alsa-lib-devel gstreamer-devel gstreamer-plugins-base-devel xdotool-devel
+cargo install cargo-expand --version 1.0.95 --locked
+cargo install flutter_rust_bridge_codegen --version 1.80.1 --features "uuid" --locked
+cd flutter && flutter pub get --enforce-lockfile && cd ..
+~/.cargo/bin/flutter_rust_bridge_codegen \
+  --rust-input ./src/flutter_ffi.rs \
+  --dart-output ./flutter/lib/generated_bridge.dart \
+  --c-output ./flutter/macos/Runner/bridge_generated.h
+cp ./flutter/macos/Runner/bridge_generated.h ./flutter/ios/Runner/bridge_generated.h
 ```
 
-### Fedora 28 (CentOS 8)
+The CI generates the bridge with Flutter 3.22.3, applying
+`.github/patches/flutter_3.22_bridge_pubspec.lock.diff` first; the
+macOS arm64 build uses a second bridge generated with Flutter 3.44.9. See
+`bridge.yml` for the exact steps and for how the lock file is adapted for
+each Flutter version.
+
+### Step 2: patch Flutter and fetch packages
+
+The committed sources are for Flutter 3.24.5. Each platform applies small
+patches to the Flutter SDK before building; these are in `.github/patches/`
+and must be applied to the Flutter installation on your machine:
+
+- Windows x64 and Android (3.24.5): `flutter_3.24.4_dropdown_menu_enableFilter.diff`.
+- macOS arm64 (3.44.9): run
+  `bash .github/patches/apply_flutter_3.44_source_patches.sh` (needs GNU
+  `sed`), and `flutter config --no-enable-swift-package-manager`.
+
+Then in `flutter/`:
 
 ```sh
-sudo yum -y install gcc-c++ git curl wget nasm yasm gcc gtk3-devel clang libxcb-devel libxdo-devel libXfixes-devel pulseaudio-libs-devel cmake alsa-lib-devel gstreamer1-devel gstreamer1-plugins-base-devel
+flutter pub get --enforce-lockfile
 ```
 
-### Arch (Manjaro)
+### Step 3: install the native libraries with vcpkg
+
+The manifest is `vcpkg.json` at the repository root. Install for the
+triplet of the target:
 
 ```sh
-sudo pacman -Syu --needed unzip git cmake gcc curl wget yasm nasm zip make pkg-config clang gtk3 xdotool libxcb libxfixes alsa-lib pipewire
+# Windows x64
+$VCPKG_ROOT/vcpkg install --triplet x64-windows-static --x-install-root="$VCPKG_ROOT/installed"
+# macOS arm64
+$VCPKG_ROOT/vcpkg install --x-install-root="$VCPKG_ROOT/installed"
+# Android (arm64-v8a or armeabi-v7a); needs ANDROID_NDK_HOME and VCPKG_ROOT
+./flutter/build_android_deps.sh arm64-v8a
 ```
 
-### Install vcpkg
+The native libraries involved are libvpx, libyuv, opus, aom, ffmpeg,
+libjpeg-turbo and others listed in the manifest.
+
+### Step 4: build
+
+**Windows x64** (run from the repository root, in a shell that has
+`VCPKG_ROOT` set; produced by the job `build-for-windows-flutter`):
 
 ```sh
-git clone https://github.com/microsoft/vcpkg
-cd vcpkg
-git checkout 2023.04.15
-cd ..
-vcpkg/bootstrap-vcpkg.sh
-export VCPKG_ROOT=$HOME/vcpkg
-vcpkg/vcpkg install libvpx libyuv opus aom
+python3 .\build.py --portable --flutter --skip-portable-pack --hwcodec --vram
 ```
 
-### Fix libvpx (For Fedora)
+The output is in `flutter/build/windows/x64/runner/Release/`. Building the
+MSI additionally needs the helper DLL from
+`rustdesk-org/RustDeskTempTopMostWindow` and the printer driver and
+virtual-display driver packages; see the workflow for the exact sources
+and the SHA-256 values they are checked against.
+
+**macOS arm64** (job `build-for-macOS`; produced as an unsigned `.dmg`):
 
 ```sh
-cd vcpkg/buildtrees/libvpx/src
-cd *
-./configure
-sed -i 's/CFLAGS+=-I/CFLAGS+=-fPIC -I/g' Makefile
-sed -i 's/CXXFLAGS+=-I/CXXFLAGS+=-fPIC -I/g' Makefile
-make
-cp libvpx.a $HOME/vcpkg/installed/x64-linux/lib/
-cd
+./build.py --flutter --hwcodec --unix-file-copy-paste --screencapturekit
 ```
 
-### Build
+The app is written to `flutter/build/macos/Build/Products/Release/ManfenDesk.app`.
+The workflow lowers the deployment target to macOS 12.3 first (it edits
+`build.py`, `flutter/macos/Podfile`, `Cargo.toml` and
+`flutter/macos/Runner.xcodeproj/project.pbxproj`); apply the same edits if
+you need that minimum version.
+
+**Android** (job `build-rustdesk-android`; needs `ANDROID_NDK_HOME` and
+`ANDROID_NDK_ROOT`):
 
 ```sh
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-source $HOME/.cargo/env
-git clone --recurse-submodules https://github.com/rustdesk/rustdesk
-cd rustdesk
-mkdir -p target/debug
-wget https://raw.githubusercontent.com/c-smile/sciter-sdk/master/bin.lnx/x64/libsciter-gtk.so
-mv libsciter-gtk.so target/debug
-VCPKG_ROOT=$HOME/vcpkg cargo run
+rustup target add aarch64-linux-android
+cargo install cargo-ndk --version 3.1.2 --locked
+./flutter/ndk_arm64.sh            # or ./flutter/ndk_arm.sh for armeabi-v7a
+mkdir -p ./flutter/android/app/src/main/jniLibs/arm64-v8a
+cp ./target/aarch64-linux-android/release/liblibrustdesk.so \
+   ./flutter/android/app/src/main/jniLibs/arm64-v8a/librustdesk.so
+cp "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/*/sysroot/usr/lib/aarch64-linux-android/lib++_shared.so \
+   ./flutter/android/app/src/main/jniLibs/arm64-v8a/
+cd flutter && flutter build apk --release --target-platform android-arm64 --split-per-abi
 ```
 
-## How to build with Docker
+Signing is optional at every step: the workflow skips signing when its
+secrets are not configured. An "unsigned" Android build is signed with the
+debug key and is meant for internal testing only.
 
-Begin by cloning the repository and building the Docker container:
+### Not covered here
 
-```sh
-git clone https://github.com/rustdesk/rustdesk
-cd rustdesk
-git submodule update --init --recursive
-docker build -t "rustdesk-builder" .
-```
+- The Sciter-based UI (`src/ui`) is deprecated upstream and is not what
+  phase 1 ships. The root `Dockerfile` and `entrypoint.sh` are inherited
+  from upstream and describe that Sciter build; they have not been
+  adapted or tested for ManfenDesk.
+- Linux (deb) and iOS builds exist in the workflow behind the
+  `build-linux` / `build-ios` manual inputs only. They are phase 2 and
+  have not been validated.
+- Local builds have not been exercised on every platform; the CI is the
+  reference. If a step here and the workflow disagree, please follow the
+  workflow and report the difference.
 
-Then, each time you need to build the application, run the following command:
+## Project structure
 
-```sh
-docker run --rm -it -v $PWD:/home/user/rustdesk -v rustdesk-git-cache:/home/user/.cargo/git -v rustdesk-registry-cache:/home/user/.cargo/registry -e PUID="$(id -u)" -e PGID="$(id -g)" rustdesk-builder
-```
+The layout is inherited from RustDesk. The description below is adapted
+from the upstream RustDesk README (AGPL-3.0), with this project's changes
+noted.
 
-Note that the first build may take longer before dependencies are cached, subsequent builds will be faster. Additionally, if you need to specify different arguments to the build command, you may do so at the end of the command in the `<OPTIONAL-ARGS>` position. For instance, if you wanted to build an optimized release version, you would run the command above followed by `--release`. The resulting executable will be available in the target folder on your system, and can be run with:
+| Path | What it is |
+| --- | --- |
+| `libs/hbb_common` | Config, TCP/UDP wrappers and other utilities shared with the server. Upstream keeps this as a submodule of `rustdesk/hbb_common`; here it is vendored into the repository (see `docs/子模块并入说明.md`), with local changes to the default servers and product name. |
+| `libs/base` | Protobuf, file-system functions for file transfer, keyboard and platform code used only by this app. |
+| `libs/scrap` | Screen capture and video codecs. |
+| `libs/enigo` | Platform-specific keyboard/mouse control. |
+| `libs/clipboard` | File copy and paste for Windows, Linux and macOS. |
+| `libs/portable` | Windows portable self-extractor. |
+| `libs/remote_printer` | Remote printer setup (Windows). |
+| `libs/virtual_display` | Virtual display driver setup (Windows). |
+| `libs/libxdo-sys-stub` | Runtime-loading wrapper for libxdo (Linux). |
+| `src/` | The Rust core: `src/server` (audio, clipboard, input and video services, network connections), `src/client.rs` (start a peer connection), `src/rendezvous_mediator.rs` (talks to the ID/relay server and waits for a direct or relayed connection), `src/platform` (platform-specific code). `src/ui` is the obsolete Sciter UI. |
+| `src/lang/` | UI translations. |
+| `flutter/` | Flutter code for desktop and mobile. |
+| `res/` | Icons and their sources (`res/ICONS.md`), platform packaging (MSI, deb, rpm, flatpak, AppImage), vcpkg overlay ports. |
+| `build.py` | Build script that drives cargo and flutter for each platform. |
+| `vcpkg.json` | Manifest of the native libraries built with vcpkg. |
+| `docs/` | Documents of this project (Chinese file names) and documents inherited from upstream (see below). |
+| `.github/workflows/` | `flutter-build.yml` (the build), `bridge.yml` (bridge generation), `third-party-RustDeskTempTopMostWindow.yml` (helper DLL), plus two upstream workflows kept as they are (`clear-cache.yml`, `update-webpki-roots.yml`). |
+| `LICENCE`, `NOTICE` | License text and attribution notice. |
 
-```sh
-target/debug/rustdesk
-```
+Documents under `docs/` with uppercase ASCII names (`README-*.md`,
+`CONTRIBUTING*.md`, `CODE_OF_CONDUCT*.md`, `SECURITY*.md`) are the
+upstream RustDesk documents, kept unchanged. They describe RustDesk, its
+community, its servers and its download channels, none of which apply to
+ManfenDesk. Likewise `res/logo.svg`, `res/logo-header.svg`,
+`res/design.svg`, `res/rustdesk-banner.svg` and
+`res/rustdesk-server-pro-ar.svg` are upstream artwork that is not used by
+the ManfenDesk build.
 
-Or, if you're running a release executable:
+## Server component
 
-```sh
-target/release/rustdesk
-```
+ManfenDesk needs an ID/rendezvous server (`hbbs`) and a relay server
+(`hbbr`). The matching server, a modified version of RustDesk Server under
+AGPL-3.0, is at https://github.com/1add2gamestudio/mf-server . The client
+is configured by default to use the servers operated by 1add2 APP Studio,
+and can be pointed at a self-hosted server instead.
 
-Please ensure that you run these commands from the root of the RustDesk repository, or the application may not find the required resources. Also note that other cargo subcommands such as `install` or `run` are not currently supported via this method as they would install or run the program inside the container instead of the host.
+## Disclaimer
 
-## File Structure
+This software is licensed under the GNU Affero General Public License
+version 3 and comes WITHOUT ANY WARRANTY; without even the implied
+warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See
+[LICENCE](LICENCE).
 
-- **[libs/hbb_common](https://github.com/rustdesk/hbb_common)**: config, tcp/udp wrapper, and some other utility functions shared with the server
-- **[libs/base](https://github.com/rustdesk/rustdesk/tree/master/libs/base)**: protobuf, fs functions for file transfer, keyboard and platform code used only by this app
-- **[libs/scrap](https://github.com/rustdesk/rustdesk/tree/master/libs/scrap)**: screen capture and video codecs
-- **[libs/enigo](https://github.com/rustdesk/rustdesk/tree/master/libs/enigo)**: platform specific keyboard/mouse control
-- **[libs/clipboard](https://github.com/rustdesk/rustdesk/tree/master/libs/clipboard)**: file copy and paste implementation for Windows, Linux, macOS.
-- **[src/ui](https://github.com/rustdesk/rustdesk/tree/master/src/ui)**: obsolete Sciter UI (deprecated)
-- **[src/server](https://github.com/rustdesk/rustdesk/tree/master/src/server)**: audio/clipboard/input/video services, and network connections
-- **[src/client.rs](https://github.com/rustdesk/rustdesk/tree/master/src/client.rs)**: start a peer connection
-- **[src/rendezvous_mediator.rs](https://github.com/rustdesk/rustdesk/tree/master/src/rendezvous_mediator.rs)**: Communicate with [rustdesk-server](https://github.com/rustdesk/rustdesk-server), wait for remote direct (TCP hole punching) or relayed connection
-- **[src/platform](https://github.com/rustdesk/rustdesk/tree/master/src/platform)**: platform specific code
-- **[flutter](https://github.com/rustdesk/rustdesk/tree/master/flutter)**: Flutter code for desktop and mobile
+The software is provided for connecting to computers that you own or have
+permission to access. The developers do not condone or support any
+unethical or illegal use of this software. Misuse, such as unauthorized
+access, control or invasion of privacy, is strictly against our
+guidelines. The authors are not responsible for any misuse of the
+application. (This paragraph is adapted from the misuse disclaimer in the
+upstream RustDesk README, AGPL-3.0.)
 
-## Screenshots
-
-![Connection Manager](https://github.com/rustdesk/rustdesk/assets/28412477/db82d4e7-c4bc-4823-8e6f-6af7eadf7651)
-
-![Connected to a Windows PC](https://github.com/rustdesk/rustdesk/assets/28412477/9baa91e9-3362-4d06-aa1a-7518edcbd7ea)
-
-![File Transfer](https://github.com/rustdesk/rustdesk/assets/28412477/39511ad3-aa9a-4f8c-8947-1cce286a46ad)
-
-![TCP Tunneling](https://github.com/rustdesk/rustdesk/assets/28412477/78e8708f-e87e-4570-8373-1360033ea6c5)
-
+No trademark search has been carried out for the names "ManfenDesk" and
+"满分AI远程控制".

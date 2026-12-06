@@ -1,0 +1,225 @@
+ManfenDesk -- NOTICE
+====================
+
+1. About this software
+----------------------
+ManfenDesk (Chinese product name: 满分AI远程控制) is a remote desktop
+application developed by 1add2 APP Studio (https://1add2.com).
+
+    Copyright (c) 2026 1add2 APP Studio
+    for the modifications and additions made by 1add2 APP Studio.
+
+It is a modified version of RustDesk, a free software remote desktop
+application. The original work is available at:
+
+    https://github.com/rustdesk/rustdesk
+
+This project is based on upstream commit 621cace69651f9b4ad4651bc053ab484d2d96ed2
+(main, 2026-12-01, "ci: add linux riscv64 build (#16374)").
+
+The upstream license notice is retained unchanged: the AGPL-3.0 text in
+the file `LICENCE` at the root of this repository (the file name is kept
+as in upstream). Copyright and license headers inside third-party files
+are also retained (see section 4).
+
+One upstream notice has not been retained verbatim, and is recorded here
+so that it is not lost: four version-resource fields, which are the
+"legal copyright" strings shown in the properties of the Windows
+executables and the macOS app bundle, read in upstream "Copyright © 2026
+Purslane Tech Pte. Ltd. All rights reserved." In this repository they
+read "Copyright © 2026 1add2 APP Studio. Based on RustDesk (AGPL-3.0)."
+The files are Cargo.toml and libs/portable/Cargo.toml
+(`LegalCopyright`), flutter/windows/runner/Runner.rc (`LegalCopyright`)
+and flutter/macos/Runner/Configs/AppInfo.xcconfig
+(`PRODUCT_COPYRIGHT`). No source-file license header was removed.
+
+Note on what upstream does and does not state: the upstream RustDesk
+source tree carries no per-file license headers, and its `LICENCE` file is
+the standard AGPL-3.0 text with no copyright line filled in. Upstream's
+only license statements, as found at commit 621cace, are
+`<project_license>AGPL-3.0-only</project_license>` in its Flatpak metadata
+(`flatpak/com.rustdesk.RustDesk.metainfo.xml`; renamed to
+`flatpak/com.oneaddtwo.manfendesk.metainfo.xml` in this repository) and
+`license=('AGPL-3.0')` in `res/PKGBUILD`. No "or later" grant appears in
+the upstream client repository.
+
+This project is not affiliated with, endorsed by, or sponsored by the
+RustDesk project, Purslane Tech Pte. Ltd. (which upstream's own files name
+as its operator), or any of their owners.
+
+2. License
+----------
+This program is free software: you can redistribute it and/or modify it
+under the terms of the GNU Affero General Public License as published by
+the Free Software Foundation, version 3 of the License.
+
+This program is distributed in the hope that it will be useful, but
+WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+General Public License for more details.
+
+The full text of the license is in the file `LICENCE` at the root of this
+repository and at https://www.gnu.org/licenses/agpl-3.0.html .
+
+The license is stated as version 3 because that is what the upstream
+repository states (see section 1). Whether the upstream authors also
+offer the work under any later version of the AGPL is for them to say;
+this project does not claim it on their behalf.
+
+3. Source code
+--------------
+The complete corresponding source code of this program, including our
+modifications, is available at:
+
+    https://github.com/1add2gamestudio/mf-desk
+
+For every release we publish, we provide the complete corresponding source
+code of that exact release: each release names the tag (or commit) in this
+repository that it was built from, and the same source is obtainable from
+this repository at that tag or commit.
+
+The matching ID/rendezvous and relay server (hbbs, hbbr), also a modified
+version of RustDesk software under AGPL-3.0, is available at:
+
+    https://github.com/1add2gamestudio/mf-server
+
+If you receive a binary of this program from us, section 13 of the AGPL
+gives you the right to receive its source. If you modify this program and
+let others interact with it over a network, the AGPL requires you to offer
+those users the source of your modified version.
+
+4. Third-party components
+-------------------------
+This software contains or links third-party components under their own
+licenses. Listed below is only what can be verified from the files in this
+repository at the time of writing. Items we could not verify are marked
+"to be verified"; nothing below is inferred.
+
+4.1 Components vendored under libs/
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  libs/enigo    MIT License. The file libs/enigo/LICENSE reads
+                "Copyright (c) 2017 pythoneer". libs/enigo/Cargo.toml
+                declares `license = "MIT"` and, separately,
+                `authors = ["Dustin Bensing <dustin.bensing@googlemail.com>`.
+                Upstream RustDesk's Cargo.toml lists the project as
+                https://github.com/enigo-rs/enigo . This copy has been
+                modified by the RustDesk project.
+
+  libs/scrap    libs/scrap/Cargo.toml declares `license = "MIT"` and
+                `authors = ["Ram <quadrupleslap@gmail.com>`. The README
+                says "Derived from
+                https://github.com/quadrupleslap/scrap". There is no
+                LICENSE file in this directory, so the copyright line and
+                the exact MIT text for this component are to be verified
+                against https://github.com/quadrupleslap/scrap before a
+                release that ships it. This copy has been modified by the
+                RustDesk project.
+
+  libs/clipboard/src/windows/wf_cliprdr.c
+                Apache License, Version 2.0. The file header reads
+                "FreeRDP: A Remote Desktop Protocol Implementation /
+                Windows Clipboard Redirection" and lists "Copyright 2012
+                Jason Champion", "Copyright 2014 Marc-Andre Moreau",
+                "Copyright 2015 Thincast Technologies GmbH" and
+                "Copyright 2015 DI (FH) Martin Haimberger". The
+                libs/clipboard/README.md says the main low-level logic
+                comes from FreeRDP (https://github.com/FreeRDP/FreeRDP).
+                The Apache-2.0 text is referenced in the header
+                (http://www.apache.org/licenses/LICENSE-2.0); no copy of
+                it is included in this repository.
+
+  libs/hbb_common, libs/base, libs/clipboard (other files),
+  libs/portable, libs/remote_printer, libs/virtual_display,
+  libs/libxdo-sys-stub
+                These directories carry no license file of their own and
+                declare no `license` field in their Cargo.toml. They were
+                all first added to the upstream rustdesk/rustdesk
+                repository by upstream contributors, so we treat them as
+                covered by the repository's `LICENCE` (AGPL-3.0).
+                libs/hbb_common was a git submodule of
+                https://github.com/rustdesk/hbb_common (at 4aa4ed2) in
+                upstream; it has been copied into this repository and that
+                upstream repository has no license file of its own either.
+                The individual copyright holders are not stated in the
+                files and are to be verified.
+
+                Metadata strings in these Cargo.toml files name authors
+                such as "rustdesk <info@rustdesk.com>" (libs/base),
+                "open-trade <info@opentradesolutions.com>" (libs/hbb_common)
+                and "Ram <quadrupleslap@gmail.com>" (libs/scrap). These are
+                package-metadata strings, not license or copyright
+                statements, and are listed here only because they are
+                present in the files.
+
+4.2 Build-time components fetched by the CI workflow
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+The GitHub Actions workflow (.github/workflows/) downloads and builds the
+following, each under its own license (to be verified against each
+project; none of these is stored in this repository):
+
+  - RustDeskTempTopMostWindow, source
+    https://github.com/rustdesk-org/RustDeskTempTopMostWindow at
+    commit ecd8d6a139eee76845ea66423fb739af450fda90
+    (built into WindowInjection.dll for Windows).
+  - usbmmidd_v2.zip from
+    https://github.com/rustdesk-org/rdev/releases (virtual display driver
+    for Windows).
+  - rustdesk_printer_driver_v4-1.4.zip and printer_driver_adapter.zip from
+    https://github.com/rustdesk/hbb_common/releases (remote printer driver
+    for Windows; upstream ships it as a prebuilt, signed driver package).
+  - A custom Flutter engine build for Windows x64 from
+    https://github.com/rustdesk/engine/releases .
+
+4.3 Other dependencies
+~~~~~~~~~~~~~~~~~~~~~~
+Rust crates (Cargo.lock), Flutter/Dart packages (flutter/pubspec.lock),
+and the native libraries installed through vcpkg (vcpkg.json: aom, opus,
+libvpx, libyuv, libjpeg-turbo, ffmpeg, mfx-dispatch, cpu-features,
+libsodium, plus the overlay ports in res/vcpkg) are licensed by their
+respective authors under their own licenses. The full per-package list,
+with license names and texts, has not been generated yet (to be done:
+cargo metadata / vcpkg `share/<port>/copyright` / pub package LICENSE
+files, published with each release as a third-party license bundle).
+Whether any of these is incompatible with AGPL-3.0 has not been reviewed
+by a lawyer.
+
+5. Trademarks
+-------------
+"RustDesk" and the RustDesk logo are trademarks of their respective
+owners. Purslane Tech Pte. Ltd. is named in upstream's own files as the
+operator of the RustDesk website and products. The AGPL license does not
+grant any trademark rights, and this project claims none in them.
+
+This software is distributed under the name ManfenDesk with its own logo
+and with the package identifier com.oneaddtwo.manfendesk. The RustDesk
+name and icon are not used as this product's name or icon. (Some
+internal names inherited from upstream remain in the code and in some
+build internals; they are not product branding. Residual user-visible
+mentions are tracked in the project's known-limitations list.)
+
+"ManfenDesk", "满分AI远程控制" and "1add2 APP Studio" are names used by
+1add2 APP Studio for this product. A trademark search for these names has
+not been carried out; this notice does not assert that they are
+registered, or that they are free of third-party rights.
+
+6. Server component
+-------------------
+The ID/rendezvous and relay server used with this software (hbbs, hbbr) is
+distributed separately at https://github.com/1add2gamestudio/mf-server .
+It is a modified version of RustDesk Server
+(https://github.com/rustdesk/rustdesk-server), also under AGPL-3.0, and
+carries its own NOTICE file covering its attribution, its GeoIP data
+credit (DB-IP Lite, CC BY 4.0) and its third-party components.
+
+7. Servers the software is configured to use
+-------------------------------------------
+In the source code as distributed here, the default ID/rendezvous
+servers are the ones run by 1add2 APP Studio: id-hk.desk.1add2.com,
+id-us.desk.1add2.com, id-uk.desk.1add2.com and id-kr.desk.1add2.com
+(RENDEZVOUS_SERVERS in libs/hbb_common/src/config.rs). This project does
+not operate any service on rustdesk.com and does not speak for whoever
+does.
+
+The software can also be configured by the user to use other, self-hosted
+ID/relay servers.
